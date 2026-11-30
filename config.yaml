@@ -25,7 +25,7 @@ grammar: true
 grammar_lang: "it"
 
 # --- LLM-as-judge ---
-# OpenAI-compatible API. Local judge avoids external billing/quota issues.
+# OpenAI-compatible API. Cloud judge (llama-3.3-70b via OpenRouter), shared with the local run.
 # Keep the judge different from the tested models to avoid self-judging.
 judge:
   enabled: true

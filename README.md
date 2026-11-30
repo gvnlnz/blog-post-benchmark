@@ -36,7 +36,7 @@ Two benchmark setups have been run:
 - **Judge**: both runs are scored by an independent judge `meta-llama/llama-3.3-70b-instruct`.
 
 The cloud run serves as a frontier upper-bound reference for the local results.
-The two configurations are available in `config.yaml` and `local.config.yaml` (see *Configuration* below).
+The two configurations are available in `config.yaml` and `config.local.yaml` (see *Configuration* below).
 
 ## Why This Exists
 
@@ -96,9 +96,11 @@ meaningful for local Ollama models and is left empty for cloud API models.
 
 ```text
 ├── config.yaml               # cloud benchmark configuration
-├── local.config.yaml.        # local benchmark configuration
+├── config.local.yaml         # local benchmark configuration
 ├── requirements.txt
 ├── results/
+│   ├── summary.csv             # mean metrics per local model
+│   ├── raw.jsonl               # every local-generated post + per-sample metrics
 │   ├── api-models-summary.csv  # mean metrics per cloud model
 │   └── api-models-raw.jsonl    # every cloud-generated post + per-sample metrics
 ├── data/
@@ -117,7 +119,7 @@ meaningful for local Ollama models and is left empty for cloud API models.
 
 - Python 3.11 or newer
 - Ollama (only for the local-model setup)
-- An OpenRouter API key (only for the cloud-model setup)
+- An OpenRouter API key (for both setups: cloud generation and the judge)
 - Java, only if using LanguageTool grammar checks
 
 Install Python dependencies:
@@ -135,10 +137,9 @@ brew install ollama
 ollama serve
 ollama pull gemma3:4b
 ollama pull qwen2.5:7b
-ollama pull qwen2.5:14b
 ```
 
-For the **cloud** setup, put your key in `.env` (see `.env.example`):
+For both setups, put your OpenRouter key in `.env` (see `.env.example`); the local run needs it for the judge:
 
 ```env
 OPENROUTER_API_KEY=sk-or-...
@@ -155,7 +156,7 @@ If Java is not available, set `grammar: false` in conf files.
 
 ## Configuration
 
-Switch between `config.yaml` and `local.config.yaml`.
+Switch between `config.yaml` and `config.local.yaml`.
 
 **Cloud setup**
 
@@ -198,9 +199,9 @@ grammar: true
 
 judge:
   enabled: true
-  base_url: "http://localhost:11434/v1"
+  base_url: "https://openrouter.ai/api/v1"
   model: "meta-llama/llama-3.3-70b-instruct"
-  api_key: "ollama"
+  api_key_env: "OPENROUTER_API_KEY"
 ```
 
 The judge should be independent from and, ideally, stronger than the models

@@ -17,7 +17,7 @@ Both runs use the same frozen dataset of clustered news items and the same deter
 | `ram_mb` | `[0, inf]` | Approximate RAM footprint of the loaded Ollama model, in megabytes. Lower is lighter. Empty for cloud models (runs off-device). |
 | `first_pass_valid` | `[0, 1]` | Share of generations where the first English JSON output already contained all required fields. |
 | `final_valid` | `[0, 1]` | Share of final Italian outputs that still contained all required fields. `1` means 100% valid. |
-| `proofread` | `[0, 1]` | Share of generations where the Italian proofreading step ran and produced a valid revised post. (Cloud run only) |
+| `proofread` | `[0, 1]` | Share of generations where the Italian proofreading step ran and produced a valid revised post. |
 | `words` | `[0, inf]` | Average number of words in the final Italian body. Descriptive, not directly better or worse. |
 | `grammar_err_per_100w` | `[0, inf]` | Average grammar/spelling errors per 100 words via LanguageTool. Lower is better. **Same tool across both runs, so directly comparable.** |
 | `gulpease` | `[0, 100]` | Italian readability index. Higher is easier; 40-60 is medium difficulty, typical for financial prose. |
@@ -38,7 +38,7 @@ Both runs use the same frozen dataset of clustered news items and the same deter
 ## Caveats
 
 1. **Judge saturation on the cloud run.** A 70B judge is not clearly stronger than the frontier generators it scores: 
-   **the cloud models are too good writers for the cloud judge expectees**. It awards near-uniform top marks
+   **the cloud models write too well for the judge to tell them apart**. It awards near-uniform top marks
    (faithfulness 5.00 / 4.94, coherence 5.00 / 5.00), so it cannot finely separate Opus from Gemini. 
    Think about the cloud judge scores as "both models are high quality", not as a fine ranking.
 2. **Local latency is not comparable to cloud one**. Local latency is on-device compute. Cloud latency includes network round-trips and provider queueing.
@@ -48,8 +48,9 @@ Both runs use the same frozen dataset of clustered news items and the same deter
 
 ### Reliability and structural validity
 
-All four models are essentially reliable. Both cloud models and Gemma3 reach `first_pass_valid = 1.00`, `final_valid = 1.00`. 
-Qwen is the only model below a perfect score (`final_valid = 0.95`).
+Gemma3, Opus and Gemini reach `first_pass_valid = 1.00`; Qwen is at `0.95`. 
+On `final_valid`, only Opus stays at `1.00`; Gemma3 and Gemini reach `0.95`, Qwen `0.89`. 
+Opus is the only model with a perfect score, and Qwen is the least reliable.
 
 ### Grammar (the most comparable cross-run signal)
 
@@ -62,7 +63,7 @@ Opus 4.8    -> 0.99 errors / 100w
 Gemini Pro  -> 1.14 errors / 100w
 ```
 
-The cloud models roughly halve the local error rate. Evaluating in the 100w context, all the four models have a good performace.
+The cloud models make about one third fewer errors than the local ones (1.50 -> 0.99 and 1.74 -> 1.14). All four models perform well, with fewer than two errors per 100 words.
 
 ### Readability
 
@@ -74,7 +75,7 @@ Gemini Pro  -> 42.48
 ```
 
 All four sit in the expected 40-60 medium-difficulty band for financial prose.
-Opus is the most readable; Gemini the least, due to his writing much longer, denser posts.
+Opus is the most readable; Gemini the least, due to its writing much longer, denser posts.
 
 ### Length
 
@@ -85,8 +86,8 @@ Opus 4.8    -> 293.84
 Gemini Pro  -> 489.83
 ```
 
-The local models and Opus cluster around ~270-294 words. Gemini stands out at
-~490 words, about 67% longer. **Longer is not automatically better**: it can *add
+The local models and Opus cluster around ~251-294 words. Gemini stands out at
+~490 words, about 67% longer than Opus. **Longer is not automatically better**: it can *add
 context* but also *reduce readability* (its lower Gulpease) and likely inflates the
 judge's `quality` score for Gemini (LLM judges tend to reward verbosity).
 
@@ -99,7 +100,7 @@ qwen2.5:7b  -> 112.76 s   (local)
 Gemini Pro  -> 134.27 s  (cloud)
 ```
 
-Notably, the fastest local model (`gemma3:4b`) is fast as Opus via API, while Gemini is by far the slowest, so a frontier model is not automatically faster.
+Notably, the fastest local model (`gemma3:4b`) is about 1.7 times slower than Opus via API, but more than 2 times faster than Gemini, which is by far the slowest, so a frontier model is not automatically faster.
 
 ## Final judgment
 
@@ -107,5 +108,5 @@ Notably, the fastest local model (`gemma3:4b`) is fast as Opus via API, while Ge
 
 **Cloud run.** Both frontier models are strong enough for the purpose. Opus is the all-round operational pick: fastest, perfectly valid, fewest grammar errors, most readable, and concise. Gemini produces richer, longer posts with marginally lower repetition, but at ~4x the latency and with one unrecovered generation failure. The choice is a trade-off between Opus (concise, fast, robust) and Gemini (longer, more detailed), not a clear quality winner. The judge is too saturated to break the tie.
 
-**Local vs cloud.** On the directly comparable deterministic metrics, the frontier cloud models clearly improve grammar (roughly half the error rate) and match or beat the local models on readability and validity, while the best local model is competitive on latency. 
+**Local vs cloud.** On the directly comparable deterministic metrics, the frontier cloud models clearly improve grammar (about one third fewer errors). Opus also matches or beats the local models on readability and validity, while Gemini is the least readable of the four and only matches the best local model on validity. The best local model is competitive on latency. 
 The cloud judge cannot quantify the qualitative gap, so the strongest defensible cross-run claim is the deterministic one: the frontier models write cleaner Italian, **but** a small local model like `gemma3:4b` is a remarkably close and far cheaper alternative for this constrained writing task.
